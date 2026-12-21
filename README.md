@@ -1,58 +1,61 @@
 # L-IDS: Lightweight Intrusion Detection for Cloud VMs
-**Minor Project — Session 2024-25**
 
-This project implements an agentless, VMM-level intrusion detection system (IDS) that uses statistical anomaly detection to identify threats in cloud virtual machines with minimal resource overhead.
+L-IDS is a Python prototype that turns virtual machine telemetry into a live anomaly dashboard. It normalizes metrics, builds a rolling statistical baseline, and flags sustained deviations. The dashboard shows how the anomaly score changes over time, which metric contributed most, and what was recorded in the alert log.
 
-## Project Structure
+## Quick start: run the demo without a VM
 
-- `research_paper/`: Contains the final 10-page research paper PDF and visual explainer.
-- `code/`: Contains the fully functional Python prototype.
-  - `main.py`: Flask web application with Mode Switching.
-  - `collector_vbox.py`: Real-time Oracle VM (VirtualBox) metric acquisition.
-  - `data_generator.py`: Simulated VM metric collection and attack injection.
-  - `preprocessor.py`: Normalization and feature engineering logic.
-  - `detector.py`: Statistical detection engine (EMA + Thresholds).
-  - `requirements.txt`: Python dependencies.
-  - `templates/`: Real-time HTML dashboard.
+Use **Python 3.11**. Simulation mode generates synthetic telemetry locally and does not require VirtualBox. The browser needs internet access to load the dashboard's Chart.js and Socket.IO scripts.
 
-## How to Run the Project
+**Windows (PowerShell)**
 
-### 1. Prerequisites
-- Python 3.8+ installed.
-- Oracle VM VirtualBox (if using Real-Mode).
-
-### 2. Choose Your Mode
-
-#### Option A: Simulation Mode (Testing Attacks)
-Best for demonstrating how the system detects DoS, Ransomware, etc.
-```bash
-python main.py --mode sim
+```powershell
+git clone https://github.com/viveksharma-cs/L-IDS_Project.git
+cd L-IDS_Project/code
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py --mode sim
 ```
 
-#### Option B: Real-Time Mode (Monitoring your Kali Linux)
-Best for showing how the system monitors actual VM performance.
-1. Run this once on your host (Windows):
-   `& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" metrics setup --period 1 --samples 1 "deta"`
-2. Start your Kali VM.
-3. Run the IDS:
-   `python main.py --mode real --vm deta`
+**Linux / macOS** (with Python 3.11 installed)
 
-### 3. Access the Interface
-Open your web browser and navigate to:
-**http://127.0.0.1:5000**
+```bash
+git clone https://github.com/viveksharma-cs/L-IDS_Project.git
+cd L-IDS_Project/code
+python3.11 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python main.py --mode sim
+```
 
-## Project Documentation
-Check the `research_paper/` folder for the following PDFs:
-- `Research_Paper.pdf`: The complete 10-page academic report.
-- `Project_Explainer_Visual_Guide.pdf`: Analogies and visuals for your presentation.
-- `Project_Final_Walkthrough.pdf`: Technical details of the implementation.
+Open **http://127.0.0.1:5000**. Wait about a minute for the baseline to calibrate. Then choose a scenario under **Attack Simulation Controls** and watch the anomaly score and alert feed. These controls change only synthetic metric values; they do not generate real attacks or network traffic. Use **Export CSV** to inspect recent alerts in a spreadsheet.
 
-## Authors
-- Vivek Sharma
-- Ritika Kalra
-- Rudra Mohan
-- Lakshya Raj
-- Mohammad Anas
+## How the data flows
 
-**Supervisor:** Dr. Sandeep Saxena
-**School:** Computer Science and Engineering, IILM University
+```text
+Synthetic or VirtualBox metrics → Normalize and compute rolling features
+                               → Compare with an adaptive baseline
+                               → Score deviations → Dashboard and CSV alerts
+```
+
+- [Metric simulator](code/data_generator.py): generates CPU, memory, disk and network readings.
+- [Preprocessor](code/preprocessor.py): normalizes incoming samples and computes rolling features.
+- [Anomaly detector](code/detector.py): uses an exponential moving average and thresholds to flag persistent deviations.
+- [Flask dashboard](code/main.py): streams metrics and scores via Socket.IO and exports alerts as CSV.
+
+## Optional: monitor a VirtualBox VM
+
+On a Windows host with VirtualBox installed at its default path, start your VM and run the following from `code/`, using the same environment as above. Replace `Your VM Name` with the exact name shown in VirtualBox.
+
+```powershell
+.\.venv\Scripts\python.exe main.py --mode real --vm 'Your VM Name'
+```
+
+The [VirtualBox collector](code/collector_vbox.py) queries host-side metrics. Guest memory is estimated against a fixed 4 GB assumption and disk I/O is a proxy, not a measured value. Missing readings may appear as zero. Treat this as a local research demo, not a production IDS or evidence of attack detection accuracy.
+
+## Research
+
+[Lightweight Intrusion Detection System for Cloud Virtual Machines: A VMM-Level Statistical Approach](https://doi.org/10.1109/CISCT69589.2026.11726967), IEEE CISCT 2026.
+
+## Project credits
+
+**Team:** Vivek Sharma, Ritika Kalra, Rudra Mohan, Lakshya Raj, and Mohammad Anas.  
+**Supervisor:** Dr. Sandeep Saxena, School of Computer Science and Engineering, IILM University.
